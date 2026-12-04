@@ -45,7 +45,7 @@ export const paymentCreateTool = {
             },
             {
               type: "text" as const,
-              text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+              text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
             },
           ],
         } as Output<TType, YunoPayment>;
@@ -59,7 +59,7 @@ export const paymentCreateTool = {
           },
           {
             type: "text" as const,
-            text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+            text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
           },
         ],
       } as Output<TType, YunoPayment>;
@@ -88,7 +88,7 @@ export const paymentRetrieveTool = {
             },
             {
               type: "text" as const,
-              text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+              text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
             },
           ],
         } as Output<TType, YunoPayment>;
@@ -102,7 +102,7 @@ export const paymentRetrieveTool = {
           },
           {
             type: "text" as const,
-            text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+            text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
           },
         ],
       } as Output<TType, YunoPayment>;
@@ -131,7 +131,7 @@ export const paymentRetrieveByMerchantOrderIdTool = {
             },
             {
               type: "text" as const,
-              text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+              text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
             },
           ],
         } as Output<TType, { items: YunoPayment[] }>;
@@ -145,7 +145,7 @@ export const paymentRetrieveByMerchantOrderIdTool = {
           },
           {
             type: "text" as const,
-            text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+            text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
           },
         ],
       } as Output<TType, { items: YunoPayment[] }>;
@@ -188,7 +188,7 @@ export const paymentRefundTool = {
             },
             {
               type: "text" as const,
-              text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+              text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
             },
           ],
         } as Output<TType, YunoPayment>;
@@ -202,7 +202,7 @@ export const paymentRefundTool = {
           },
           {
             type: "text" as const,
-            text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+            text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
           },
         ],
       } as Output<TType, YunoPayment>;
@@ -242,7 +242,7 @@ export const paymentCancelOrRefundTool = {
             },
             {
               type: "text" as const,
-              text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+              text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
             },
           ],
         } as Output<TType, YunoPayment>;
@@ -256,7 +256,7 @@ export const paymentCancelOrRefundTool = {
           },
           {
             type: "text" as const,
-            text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+            text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
           },
         ],
       } as Output<TType, YunoPayment>;
@@ -299,7 +299,7 @@ export const paymentCancelOrRefundWithTransactionTool = {
             },
             {
               type: "text" as const,
-              text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+              text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
             },
           ],
         } as Output<TType, YunoPayment>;
@@ -313,7 +313,7 @@ export const paymentCancelOrRefundWithTransactionTool = {
           },
           {
             type: "text" as const,
-            text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+            text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
           },
         ],
       } as Output<TType, YunoPayment>;
@@ -356,7 +356,7 @@ export const paymentCancelTool = {
             },
             {
               type: "text" as const,
-              text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+              text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
             },
           ],
         } as Output<TType, YunoPayment>;
@@ -370,7 +370,7 @@ export const paymentCancelTool = {
           },
           {
             type: "text" as const,
-            text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+            text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
           },
         ],
       } as Output<TType, YunoPayment>;
@@ -408,7 +408,7 @@ export const paymentAuthorizeTool = {
             },
             {
               type: "text" as const,
-              text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+              text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
             },
           ],
         } as Output<TType, YunoPayment>;
@@ -422,7 +422,7 @@ export const paymentAuthorizeTool = {
           },
           {
             type: "text" as const,
-            text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+            text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
           },
         ],
       } as Output<TType, YunoPayment>;
@@ -465,7 +465,7 @@ export const paymentCaptureAuthorizationTool = {
             },
             {
               type: "text" as const,
-              text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+              text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
             },
           ],
         } as Output<TType, YunoPayment>;
@@ -479,7 +479,7 @@ export const paymentCaptureAuthorizationTool = {
           },
           {
             type: "text" as const,
-            text: `Response Headers (HTTP ${status}):\n${JSON.stringify(headers, null, 4)}`,
+            text: `Response Headers (HTTP ${String(status)}):\n${JSON.stringify(headers, null, 4)}`,
           },
         ],
       } as Output<TType, YunoPayment>;

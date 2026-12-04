@@ -131,7 +131,7 @@ const paymentCreateSchema = z
       })
       .loose()
       .refine(
-        (payment) => payment.workflow !== "SDK_CHECKOUT" || (payment.checkout != null && payment.checkout.session != null),
+        (payment) => payment.workflow !== "SDK_CHECKOUT" || payment.checkout != null,
         {
           message: "checkout.session is required when workflow is SDK_CHECKOUT",
           path: ["checkout", "session"],
