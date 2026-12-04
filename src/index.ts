@@ -111,7 +111,7 @@ function createYunoMCPServer(yunoClient: YunoClient, options: CreateOptions = {}
 
           const validation = tool.schema.safeParse(params);
           if (!validation.success) {
-            const errors = validation.error.issues.map((issue: z.ZodIssue) => `${issue.path.join(".")}: ${issue.message}`).join("; ");
+            const errors = validation.error.issues.map((issue: z.core.$ZodIssue) => `${issue.path.join(".")}: ${issue.message}`).join("; ");
             return {
               content: [
                 {
