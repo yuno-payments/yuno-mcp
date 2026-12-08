@@ -7,7 +7,7 @@ import { compactSchema, HEAVY_KEYS } from "./schemas/compact";
 import { leanToolsListResult } from "./schemas/lean-json-schema";
 import { issueConfirmToken, verifyConfirmToken } from "./confirm";
 import { findGuidance, formatGuidance } from "./knowledge/decline-codes";
-import { Tool } from "./types";
+import { Output, Tool } from "./types";
 
 type ServerMode = "read-only" | "full";
 
@@ -53,7 +53,7 @@ function createYunoMCPServer(yunoClient: YunoClient, options: CreateOptions = {}
   // tools array itself — exporting it from there would be an import cycle.
   const enabledTools: readonly Tool[] =
     options.mode === "read-only"
-      ? [...tools.filter((tool) => tool.annotations.readOnlyHint === true), describeTool]
+      ? [...tools.filter((tool) => tool.annotations.readOnlyHint), describeTool]
       : [...tools, describeTool];
 
   for (const tool of enabledTools) {
@@ -102,7 +102,7 @@ function createYunoMCPServer(yunoClient: YunoClient, options: CreateOptions = {}
         outputSchema: registeredOutputSchema,
         annotations: tool.annotations,
       },
-      async (rawParams: any) => {
+      async (rawParams: unknown) => {
         try {
           // confirm_token is a transport-level field — strip it before validation so
           // it can never leak into a Yuno API request body.
@@ -111,7 +111,7 @@ function createYunoMCPServer(yunoClient: YunoClient, options: CreateOptions = {}
 
           const validation = tool.schema.safeParse(params);
           if (!validation.success) {
-            const errors = validation.error.issues.map((issue: z.ZodIssue) => `${issue.path.join(".")}: ${issue.message}`).join("; ");
+            const errors = validation.error.issues.map((issue: z.core.$ZodIssue) => `${issue.path.join(".")}: ${issue.message}`).join("; ");
             return {
               content: [
                 {
@@ -157,7 +157,7 @@ function createYunoMCPServer(yunoClient: YunoClient, options: CreateOptions = {}
             }
           }
 
-          const handlerResult = await tool.handler({ yunoClient, type: "object" })(validation.data as any);
+          const handlerResult: Output = await tool.handler({ yunoClient, type: "object" })(validation.data);
 
           const content: { type: "text"; text: string }[] = handlerResult.content.map((entry) => {
             if (entry.type === "object") {
@@ -252,11 +252,13 @@ async function initializeYunoMCP({
   mode?: ServerMode;
 }) {
   try {
-    const yunoClient = await YunoClient.initialize({
-      accountCode,
-      publicApiKey,
-      privateSecretKey,
-    });
+    const yunoClient = await Promise.resolve(
+      YunoClient.initialize({
+        accountCode,
+        publicApiKey,
+        privateSecretKey,
+      }),
+    );
 
     const yunoMCP = createYunoMCPServer(yunoClient, { mode });
 
