@@ -32,6 +32,62 @@ function unknownParameterError(issue: z.core.$ZodRawIssue): string | undefined {
   return `Unknown parameter ${hints.join(", ")}. Parameters are snake_case; nothing was sent to the API.`;
 }
 
+// remote-yuno-mcp is stateless and builds a server for every HTTP request. Zod
+// schemas are immutable, so each tool's registration schemas are built once per
+// process and shared by every server instead of being recompacted per request.
+type Registration = {
+  input: z.ZodObject<z.ZodRawShape>;
+  output: z.ZodObject<z.ZodRawShape> | undefined;
+  description: string;
+};
+const registrationCache = new Map<string, Registration>();
+
+function registration(tool: Tool, requiresConfirmation: boolean): Registration {
+  const key = `${tool.method}|${String(requiresConfirmation)}`;
+  const cached = registrationCache.get(key);
+  if (cached) return cached;
+
+  // Registration advertises compacted schemas (see src/schemas/compact.ts);
+  // the strict tool.schema still validates inside the handler.
+  const collapse = { seen: false };
+  const onCollapse = () => {
+    collapse.seen = true;
+  };
+  const compactedInput = compactSchema(tool.schema, { maxDepth: 3, heavyKeys: HEAVY_KEYS, onCollapse });
+  const output = tool.outputSchema
+    ? compactSchema(tool.outputSchema, { maxDepth: 2, heavyKeys: HEAVY_KEYS, partialTopLevel: true, onCollapse })
+    : undefined;
+  // Only where something was left out, and never from describeTool itself.
+  const description = collapse.seen && tool !== describeTool ? `${tool.description} ${COMPACTED_SCHEMA_HINT}` : tool.description;
+  // Every parameter is snake_case, matching the Yuno API. camelCase aliases used
+  // to be advertised beside each key, but buying that tolerance meant marking the
+  // canonical key optional, which emptied `required[]` on 25 of the 38 tools.
+  // A schema a model can trust is worth more than one that forgives a guess.
+  const shape = requiresConfirmation
+    ? {
+        ...compactedInput.shape,
+        confirm_token: z
+          .string()
+          .optional()
+          .describe(
+            "Production safety gate: call once without this to receive a preview and a confirm_token, then call again with identical arguments plus the token to execute.",
+          ),
+      }
+    : compactedInput.shape;
+  // Strict at the top level: a raw shape registers in strip mode, and the SDK would
+  // drop an unknown key before the handler ran. A mistyped optional parameter must
+  // fail loudly — a dropped `idempotencyKey` means a retry charges or refunds twice.
+  const input = z.strictObject(shape, { error: unknownParameterError });
+
+  const built = { input, output, description };
+  registrationCache.set(key, built);
+  return built;
+}
+
+// The tools/list answer depends only on the mode and on whether the production
+// confirm gate applies, never on the account, so it is computed once per pair.
+const toolsListCache = new Map<string, Promise<unknown>>();
+
 function createYunoMCPServer(yunoClient: YunoClient, options: CreateOptions = {}) {
   const server = new McpServer(
     {
@@ -61,45 +117,15 @@ function createYunoMCPServer(yunoClient: YunoClient, options: CreateOptions = {}
     // (src/confirm.ts): first call previews and issues a token, echoing it executes.
     const requiresConfirmation = tool.annotations.destructiveHint === true && yunoClient.environment === "prod";
 
-    // Registration advertises compacted schemas (see src/schemas/compact.ts);
-    // the strict tool.schema still validates inside the handler below.
-    const collapse = { seen: false };
-    const onCollapse = () => {
-      collapse.seen = true;
-    };
-    const registeredInputSchema = compactSchema(tool.schema, { maxDepth: 3, heavyKeys: HEAVY_KEYS, onCollapse });
-    const registeredOutputSchema = tool.outputSchema
-      ? compactSchema(tool.outputSchema, { maxDepth: 2, heavyKeys: HEAVY_KEYS, partialTopLevel: true, onCollapse })
-      : undefined;
-    // Only where something was left out, and never from describeTool itself.
-    const description = collapse.seen && tool !== describeTool ? `${tool.description} ${COMPACTED_SCHEMA_HINT}` : tool.description;
-    // Every parameter is snake_case, matching the Yuno API. camelCase aliases used
-    // to be advertised beside each key, but buying that tolerance meant marking the
-    // canonical key optional, which emptied `required[]` on 25 of the 38 tools.
-    // A schema a model can trust is worth more than one that forgives a guess.
-    const inputSchemaShape = requiresConfirmation
-      ? {
-          ...registeredInputSchema.shape,
-          confirm_token: z
-            .string()
-            .optional()
-            .describe(
-              "Production safety gate: call once without this to receive a preview and a confirm_token, then call again with identical arguments plus the token to execute.",
-            ),
-        }
-      : registeredInputSchema.shape;
-    // Strict at the top level: a raw shape registers in strip mode, and the SDK would
-    // drop an unknown key before the handler ran. A mistyped optional parameter must
-    // fail loudly — a dropped `idempotencyKey` means a retry charges or refunds twice.
-    const registeredInput = z.strictObject(inputSchemaShape, { error: unknownParameterError });
+    const { input, output, description } = registration(tool, requiresConfirmation);
 
     server.registerTool(
       tool.method,
       {
         title: tool.annotations.title,
         description,
-        inputSchema: registeredInput,
-        outputSchema: registeredOutputSchema,
+        inputSchema: input,
+        outputSchema: output,
         annotations: tool.annotations,
       },
       async (rawParams: any) => {
@@ -214,7 +240,7 @@ function createYunoMCPServer(yunoClient: YunoClient, options: CreateOptions = {}
     );
   }
 
-  applyLeanToolsList(server);
+  applyLeanToolsList(server, `${options.mode ?? "full"}|${String(yunoClient.environment === "prod")}`);
 
   return server;
 }
@@ -225,7 +251,7 @@ function createYunoMCPServer(yunoClient: YunoClient, options: CreateOptions = {}
  * the only seam. It lives in the SDK's private `_requestHandlers`, so
  * tests/lean-tools-list.test.ts asserts the rewrite reaches a live `tools/list`.
  */
-function applyLeanToolsList(server: McpServer): void {
+function applyLeanToolsList(server: McpServer, cacheKey: string): void {
   const protocol = server.server as unknown as {
     // Optional: if an SDK release renames it, fall back instead of throwing.
     _requestHandlers?: Map<string, (request: unknown, extra: unknown) => Promise<unknown>>;
@@ -236,7 +262,15 @@ function applyLeanToolsList(server: McpServer): void {
     console.error("🚨  Yuno MCP: no tools/list handler to wrap; serving unabbreviated schemas");
     return;
   }
-  handlers.set("tools/list", async (request, extra) => leanToolsListResult(await registered(request, extra)));
+  handlers.set("tools/list", (request, extra) => {
+    let result = toolsListCache.get(cacheKey);
+    if (!result) {
+      result = registered(request, extra).then(leanToolsListResult);
+      toolsListCache.set(cacheKey, result);
+      result.catch(() => toolsListCache.delete(cacheKey));
+    }
+    return result;
+  });
 }
 
 async function initializeYunoMCP({
