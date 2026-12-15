@@ -2,6 +2,8 @@ export interface YunoClientConfig {
   accountCode: string;
   publicApiKey: string;
   privateSecretKey: string;
+  /** Per-request limit for Yuno API calls. Default 30 s. */
+  requestTimeoutMs?: number;
 }
 
 export type YunoApiResponse<T> = { body: T; status: number; headers: Record<string, string> };

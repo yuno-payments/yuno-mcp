@@ -109,6 +109,8 @@ export function withCaptureDisabled(payment: PaymentCreateSchema["payment"]): Pa
 const INVALID_PUBLIC_KEY_MESSAGE =
   "INVALID_PUBLIC_API_KEY: the public-api-key is not recognized. It must start with dev_, staging_, sandbox_ or prod_, which selects the Yuno environment.";
 
+const DEFAULT_REQUEST_TIMEOUT_MS = 30_000;
+
 export class YunoClient {
   public accountCode: string;
   private publicApiKey: string;
@@ -116,9 +118,11 @@ export class YunoClient {
   private baseUrl: ReturnType<typeof generateBaseUrlApi> | undefined;
   /** Inferred from the public API key prefix; undefined when the prefix is not recognized. */
   public readonly environment: ApiKeyPrefix | undefined;
+  private requestTimeoutMs: number;
 
   private constructor(config: YunoClientConfig) {
     this.accountCode = config.accountCode;
+    this.requestTimeoutMs = config.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS;
     this.publicApiKey = config.publicApiKey;
     this.privateSecretKey = config.privateSecretKey;
     this.environment = environmentOf(this.publicApiKey);
@@ -153,6 +157,7 @@ export class YunoClient {
 
       const response = await fetch(url, {
         ...options,
+        signal: AbortSignal.timeout(this.requestTimeoutMs),
         headers: {
           ...headers,
           ...options.headers,
@@ -166,6 +171,11 @@ export class YunoClient {
         headers: Object.fromEntries(response.headers.entries()),
       };
     } catch (error) {
+      if (error instanceof Error && error.name === "TimeoutError") {
+        throw new Error(
+          `Yuno API did not answer within ${String(this.requestTimeoutMs / 1000)} s (${options.method ?? "GET"} ${endpoint}). The operation may still have completed: look it up before retrying.`,
+        );
+      }
       if (error instanceof Error) {
         throw new Error(error.message);
       }
