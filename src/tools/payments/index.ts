@@ -8,7 +8,7 @@ import {
   yunoPaymentOutputSchema,
   yunoPaymentListOutputSchema,
 } from "../../schemas";
-import { randomUUID } from "node:crypto";
+import { derivedIdempotencyKey } from "../../idempotency";
 import type { HandlerContext, Output, Tool } from "../../types";
 import type {
   PaymentCancelSchema,
@@ -33,7 +33,7 @@ export const paymentCreateTool = {
         ...payment,
         account_id: payment.account_id || yunoClient.accountCode,
       } satisfies PaymentCreateBody;
-      const finalIdempotencyKey = idempotencyKey || randomUUID();
+      const finalIdempotencyKey = idempotencyKey || derivedIdempotencyKey("paymentCreate", yunoClient.accountCode, { payment });
       const { body: paymentResponse, status, headers } = await yunoClient.payments.create(paymentWithAccount, finalIdempotencyKey);
 
       if (type === "text") {
@@ -160,7 +160,7 @@ export const paymentRefundTool = {
     payment_id: z.string().min(36).max(64).describe("The unique identifier of the payment (MIN 36, MAX 64 characters)"),
     transaction_id: z.string().min(36).max(64).describe("The unique identifier of the transaction (MIN 36, MAX 64 characters)"),
     body: paymentRefundSchema,
-    idempotency_key: z.uuid().optional().describe("Unique key to prevent duplicate refunds. Must be a UUID (e.g. 550e8400-e29b-41d4-a716-446655440000); omit it and one is generated."),
+    idempotency_key: z.string().uuid().optional().describe("Unique key to prevent duplicate refunds. Must be a UUID (e.g. 550e8400-e29b-41d4-a716-446655440000); omit it and one is derived from the other arguments, so a retry with identical arguments runs once."),
   }),
   outputSchema: yunoPaymentOutputSchema,
   handler:
@@ -176,7 +176,7 @@ export const paymentRefundTool = {
       body: PaymentRefundSchema;
       idempotency_key: string;
     }): Promise<Output<TType, YunoPayment>> => {
-      const finalIdempotencyKey = idempotencyKey || randomUUID();
+      const finalIdempotencyKey = idempotencyKey || derivedIdempotencyKey("paymentRefund", yunoClient.accountCode, { payment_id: paymentId, transaction_id: transactionId, body });
       const { body: refundResponse, status, headers } = await yunoClient.payments.refund(paymentId, transactionId, body, finalIdempotencyKey);
 
       if (type === "text") {
@@ -216,7 +216,7 @@ export const paymentCancelOrRefundTool = {
   schema: z.object({
     payment_id: z.string().min(36).max(64).describe("The unique identifier of the payment (MIN 36, MAX 64 characters)"),
     body: paymentCancelOrRefundSchema,
-    idempotency_key: z.uuid().optional().describe("Unique key to prevent duplicate refunds. Must be a UUID (e.g. 550e8400-e29b-41d4-a716-446655440000); omit it and one is generated."),
+    idempotency_key: z.string().uuid().optional().describe("Unique key to prevent duplicate refunds. Must be a UUID (e.g. 550e8400-e29b-41d4-a716-446655440000); omit it and one is derived from the other arguments, so a retry with identical arguments runs once."),
   }),
   outputSchema: yunoPaymentOutputSchema,
   handler:
@@ -230,7 +230,7 @@ export const paymentCancelOrRefundTool = {
       body: PaymentCancelOrRefundSchema;
       idempotency_key: string;
     }): Promise<Output<TType, YunoPayment>> => {
-      const finalIdempotencyKey = idempotencyKey || randomUUID();
+      const finalIdempotencyKey = idempotencyKey || derivedIdempotencyKey("paymentCancelOrRefund", yunoClient.accountCode, { payment_id: paymentId, body });
       const { body: cancelOrRefundBody, status, headers } = await yunoClient.payments.cancelOrRefund(paymentId, body, finalIdempotencyKey);
 
       if (type === "text") {
@@ -271,7 +271,7 @@ export const paymentCancelOrRefundWithTransactionTool = {
     payment_id: z.string().min(36).max(64).describe("The unique identifier of the payment (MIN 36, MAX 64 characters)"),
     transaction_id: z.string().min(36).max(64).describe("The unique identifier of the transaction (MIN 36, MAX 64 characters)"),
     body: paymentRefundSchema,
-    idempotency_key: z.uuid().optional().describe("Unique key to prevent duplicate refunds. Must be a UUID (e.g. 550e8400-e29b-41d4-a716-446655440000); omit it and one is generated."),
+    idempotency_key: z.string().uuid().optional().describe("Unique key to prevent duplicate refunds. Must be a UUID (e.g. 550e8400-e29b-41d4-a716-446655440000); omit it and one is derived from the other arguments, so a retry with identical arguments runs once."),
   }),
   outputSchema: yunoPaymentOutputSchema,
   handler:
@@ -287,7 +287,7 @@ export const paymentCancelOrRefundWithTransactionTool = {
       body: PaymentRefundSchema;
       idempotency_key: string;
     }): Promise<Output<TType, YunoPayment>> => {
-      const finalIdempotencyKey = idempotencyKey || randomUUID();
+      const finalIdempotencyKey = idempotencyKey || derivedIdempotencyKey("paymentCancelOrRefundWithTransaction", yunoClient.accountCode, { payment_id: paymentId, transaction_id: transactionId, body });
       const { body: cancelOrRefundWithTxBody, status, headers } = await yunoClient.payments.cancelOrRefundWithTransaction(paymentId, transactionId, body, finalIdempotencyKey);
 
       if (type === "text") {
@@ -328,7 +328,7 @@ export const paymentCancelTool = {
     payment_id: z.string().min(36).max(64).describe("The unique identifier of the payment (MIN 36, MAX 64 characters)"),
     transaction_id: z.string().min(36).max(64).describe("The unique identifier of the transaction (MIN 36, MAX 64 characters)"),
     body: paymentCancelSchema,
-    idempotency_key: z.uuid().optional().describe("Unique key to prevent duplicate cancellations. Must be a UUID (e.g. 550e8400-e29b-41d4-a716-446655440000); omit it and one is generated."),
+    idempotency_key: z.string().uuid().optional().describe("Unique key to prevent duplicate cancellations. Must be a UUID (e.g. 550e8400-e29b-41d4-a716-446655440000); omit it and one is derived from the other arguments, so a retry with identical arguments runs once."),
   }),
   outputSchema: yunoPaymentOutputSchema,
   handler:
@@ -344,7 +344,7 @@ export const paymentCancelTool = {
       body: PaymentCancelSchema;
       idempotency_key: string;
     }): Promise<Output<TType, YunoPayment>> => {
-      const finalIdempotencyKey = idempotencyKey || randomUUID();
+      const finalIdempotencyKey = idempotencyKey || derivedIdempotencyKey("paymentCancel", yunoClient.accountCode, { payment_id: paymentId, transaction_id: transactionId, body });
       const { body: cancelResponse, status, headers } = await yunoClient.payments.cancel(paymentId, transactionId, body, finalIdempotencyKey);
 
       if (type === "text") {
@@ -396,7 +396,7 @@ export const paymentAuthorizeTool = {
         ...payment,
         account_id: payment.account_id || yunoClient.accountCode,
       };
-      const finalIdempotencyKey = idempotencyKey || randomUUID();
+      const finalIdempotencyKey = idempotencyKey || derivedIdempotencyKey("paymentAuthorize", yunoClient.accountCode, { payment });
       const { body: paymentResponse, status, headers } = await yunoClient.payments.authorize(paymentWithAccount, finalIdempotencyKey);
 
       if (type === "text") {
@@ -437,7 +437,7 @@ export const paymentCaptureAuthorizationTool = {
     payment_id: z.string().min(36).max(64).describe("The unique identifier of the payment (MIN 36, MAX 64 characters)"),
     transaction_id: z.string().min(36).max(64).describe("The unique identifier of the transaction (MIN 36, MAX 64 characters)"),
     body: paymentCaptureAuthorizationSchema,
-    idempotency_key: z.uuid().optional().describe("Unique key to prevent duplicate captures. Must be a UUID (e.g. 550e8400-e29b-41d4-a716-446655440000); omit it and one is generated."),
+    idempotency_key: z.string().uuid().optional().describe("Unique key to prevent duplicate captures. Must be a UUID (e.g. 550e8400-e29b-41d4-a716-446655440000); omit it and one is derived from the other arguments, so a retry with identical arguments runs once."),
   }),
   outputSchema: yunoPaymentOutputSchema,
   handler:
@@ -453,7 +453,7 @@ export const paymentCaptureAuthorizationTool = {
       body: PaymentCaptureAuthorizationSchema;
       idempotency_key: string;
     }): Promise<Output<TType, YunoPayment>> => {
-      const finalIdempotencyKey = idempotencyKey || randomUUID();
+      const finalIdempotencyKey = idempotencyKey || derivedIdempotencyKey("paymentCaptureAuthorization", yunoClient.accountCode, { payment_id: paymentId, transaction_id: transactionId, body });
       const { body: captureBody, status, headers } = await yunoClient.payments.captureAuthorization(paymentId, transactionId, body, finalIdempotencyKey);
 
       if (type === "text") {
