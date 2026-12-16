@@ -5,7 +5,6 @@ import {
   yunoPaymentMethodListOutputSchema,
 } from "../../schemas";
 import { derivedIdempotencyKey } from "../../idempotency";
-import type { YunoClient } from "../../client";
 import type { HandlerContext, Output, Tool } from "../../types";
 import type { PaymentMethodEnrollSchema, YunoPaymentMethod } from "./types";
 
@@ -16,7 +15,7 @@ export const paymentMethodEnrollTool = {
   schema: z.object({
     body: paymentMethodEnrollSchema,
     customer_id: z.string().min(36).max(64).describe("The unique identifier of the customer (MIN 36, MAX 64)."),
-    idempotency_key: z.string().uuid().optional().describe("Unique key to prevent duplicate payment methods. Must be a UUID (e.g. 550e8400-e29b-41d4-a716-446655440000); omit it and one is derived from the other arguments, so a retry with identical arguments runs once."),
+    idempotency_key: z.uuid().optional().describe("Unique key to prevent duplicate payment methods. Must be a UUID (e.g. 550e8400-e29b-41d4-a716-446655440000); omit it and one is derived from the other arguments, so a retry with identical arguments runs once."),
   }),
   outputSchema: yunoPaymentMethodOutputSchema,
   handler:
