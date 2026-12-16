@@ -5,6 +5,7 @@ import {
   yunoPaymentMethodListOutputSchema,
 } from "../../schemas";
 import { derivedIdempotencyKey } from "../../idempotency";
+import type { YunoClient } from "../../client";
 import type { HandlerContext, Output, Tool } from "../../types";
 import type { PaymentMethodEnrollSchema, YunoPaymentMethod } from "./types";
 
