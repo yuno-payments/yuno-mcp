@@ -27,8 +27,7 @@
   "scripts": {
     "build": "rm -rf dist && tsc --noEmit && bunchee",
     "test": "rstest run",
-    "lint": "eslint src",
-    "ca:login": "aws codeartifact login --tool npm --repository yuno --domain yuno --namespace @yuno --profile registry"
+    "lint": "eslint src"
   },
   "files": [
     "dist",
